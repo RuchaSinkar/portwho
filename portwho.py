@@ -1,16 +1,33 @@
+
 import psutil
 import typer
+
+from typing import Optional
+from rich.console import Console
+from rich.table import Table
 
 app = typer.Typer()
 
 @app.command()
-def who(port: int, kill:bool=False):
+def who(port: Optional[int]=typer.Argument(None), kill:bool=False):
     try:
         connections = psutil.net_connections(kind="inet")
     except psutil.AccessDenied:
         typer.echo("Permission denied. Try running as administrator.")
         raise typer.Exit(1)
 
+    if port is None:
+        table=Table("Port","Program","ID")
+        busy={(c.laddr.port,c.pid) for c in connections
+              if c.status==psutil.CONN_LISTEN}
+        for number,pid in sorted(busy, key=lambda item: item[0]):
+            try:
+                name=psutil.Process(pid).name() if pid else "Unknown"
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                name="Unknown"
+            table.add_row(str(number),name,str(pid or "-"))
+        Console().print(table)
+    return
     for c in connections:
         if c.status == psutil.CONN_LISTEN and c.laddr.port == port:
             if c.pid is None:
