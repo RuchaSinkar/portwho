@@ -27,7 +27,7 @@ def who(port: Optional[int]=typer.Argument(None), kill:bool=False):
                 name="Unknown"
             table.add_row(str(number),name,str(pid or "-"))
         Console().print(table)
-    return
+        return
     for c in connections:
         if c.status == psutil.CONN_LISTEN and c.laddr.port == port:
             if c.pid is None:
